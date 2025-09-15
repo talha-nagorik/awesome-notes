@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import {
   Alert,
@@ -16,14 +16,19 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Colors } from "@/constants/theme";
+import { useNotes } from "@/contexts/NotesContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export default function NoteDetailScreen() {
   const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const colorScheme = useColorScheme();
-  const [title, setTitle] = React.useState("Untitled Note");
-  const [content, setContent] = React.useState("");
-  const [isEditing, setIsEditing] = React.useState(false);
+  const { getNote, addNote, updateNote, deleteNote } = useNotes();
+  
+  const existingNote = id ? getNote(id) : null;
+  const [title, setTitle] = React.useState(existingNote?.title || "Untitled Note");
+  const [content, setContent] = React.useState(existingNote?.content || "");
+  const [isEditing, setIsEditing] = React.useState(!existingNote);
 
   const handleSave = () => {
     if (title.trim() === "") {
@@ -31,11 +36,28 @@ export default function NoteDetailScreen() {
       return;
     }
 
+    if (existingNote) {
+      // Update existing note
+      updateNote(existingNote.id, { title: title.trim(), content: content.trim() });
+    } else {
+      // Create new note
+      addNote({
+        title: title.trim(),
+        content: content.trim(),
+        color: '#FF6B6B', // Default color, could be made configurable
+      });
+    }
+
     Alert.alert("Note Saved", "Your note has been saved successfully");
     setIsEditing(false);
   };
 
   const handleDelete = () => {
+    if (!existingNote) {
+      Alert.alert("Error", "Cannot delete a note that hasn't been saved yet");
+      return;
+    }
+
     Alert.alert(
       "Delete Note",
       "Are you sure you want to delete this note? This action cannot be undone.",
@@ -45,6 +67,7 @@ export default function NoteDetailScreen() {
           text: "Delete",
           style: "destructive",
           onPress: () => {
+            deleteNote(existingNote.id);
             Alert.alert("Note Deleted", "The note has been deleted");
             router.back();
           },

@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   Alert,
-  Dimensions,
   ScrollView,
   StyleSheet,
   TouchableOpacity
@@ -16,47 +15,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
+import { useNotes } from '@/contexts/NotesContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-
-const { width } = Dimensions.get('window');
-
-// Mock data for demonstration
-const mockNotes = [
-  {
-    id: '1',
-    title: 'Welcome to Notes',
-    content: 'This is your first note. Tap to edit or create new notes using the + button.',
-    createdAt: new Date('2024-01-15'),
-    color: '#FF6B6B',
-  },
-  {
-    id: '2',
-    title: 'Meeting Notes',
-    content: 'Discuss project timeline and deliverables for Q1. Follow up with design team.',
-    createdAt: new Date('2024-01-14'),
-    color: '#4ECDC4',
-  },
-  {
-    id: '3',
-    title: 'Shopping List',
-    content: 'Milk, Bread, Eggs, Coffee, Apples, Chicken',
-    createdAt: new Date('2024-01-13'),
-    color: '#45B7D1',
-  },
-  {
-    id: '4',
-    title: 'Ideas for Weekend',
-    content: 'Visit the new art gallery, try that new restaurant downtown, call mom',
-    createdAt: new Date('2024-01-12'),
-    color: '#96CEB4',
-  },
-];
 
 export default function NotesScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [notes] = React.useState(mockNotes);
+  const { notes, deleteNote } = useNotes();
 
   const filteredNotes = notes.filter(note => 
     note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -68,7 +34,7 @@ export default function NotesScreen() {
   };
 
   const handleNotePress = (noteId: string) => {
-    router.push('/note-detail');
+    router.push(`/note-detail?id=${noteId}`);
   };
 
   const handleDeleteNote = (noteId: string, noteTitle: string) => {
@@ -77,7 +43,7 @@ export default function NotesScreen() {
       `Are you sure you want to delete "${noteTitle}"?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => console.log('Delete note:', noteId) }
+        { text: 'Delete', style: 'destructive', onPress: () => deleteNote(noteId) }
       ]
     );
   };
