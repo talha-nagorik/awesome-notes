@@ -1,4 +1,5 @@
-import React, { createContext, ReactNode, useContext, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 export interface Note {
   id: string;
@@ -10,6 +11,7 @@ export interface Note {
 
 interface NotesContextType {
   notes: Note[];
+  isLoading: boolean;
   addNote: (note: Omit<Note, 'id' | 'createdAt'>) => void;
   updateNote: (id: string, note: Partial<Omit<Note, 'id' | 'createdAt'>>) => void;
   deleteNote: (id: string) => void;
@@ -18,8 +20,10 @@ interface NotesContextType {
 
 const NotesContext = createContext<NotesContextType | undefined>(undefined);
 
-// Mock data for demonstration
-const initialNotes: Note[] = [
+const STORAGE_KEY = '@awesome_notes';
+
+// Default notes for first-time users
+const defaultNotes: Note[] = [
   {
     id: '1',
     title: 'Welcome to Notes',
@@ -55,27 +59,68 @@ interface NotesProviderProps {
 }
 
 export function NotesProvider({ children }: NotesProviderProps) {
-  const [notes, setNotes] = useState<Note[]>(initialNotes);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const addNote = (noteData: Omit<Note, 'id' | 'createdAt'>) => {
+  const loadNotes = useCallback(async () => {
+    try {
+      const storedNotes = await AsyncStorage.getItem(STORAGE_KEY);
+      if (storedNotes) {
+        const parsedNotes = JSON.parse(storedNotes).map((note: any) => ({
+          ...note,
+          createdAt: new Date(note.createdAt),
+        }));
+        setNotes(parsedNotes);
+      } else {
+        // First time user - set default notes
+        setNotes(defaultNotes);
+        await saveNotes(defaultNotes);
+      }
+    } catch (error) {
+      console.error('Error loading notes:', error);
+      // Fallback to default notes if there's an error
+      setNotes(defaultNotes);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Load notes from AsyncStorage on app start
+  useEffect(() => {
+    loadNotes();
+  }, [loadNotes]);
+
+  const saveNotes = async (notesToSave: Note[]) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(notesToSave));
+    } catch (error) {
+      console.error('Error saving notes:', error);
+    }
+  };
+
+  const addNote = async (noteData: Omit<Note, 'id' | 'createdAt'>) => {
     const newNote: Note = {
       ...noteData,
       id: Date.now().toString(),
       createdAt: new Date(),
     };
-    setNotes(prevNotes => [newNote, ...prevNotes]);
+    const updatedNotes = [newNote, ...notes];
+    setNotes(updatedNotes);
+    await saveNotes(updatedNotes);
   };
 
-  const updateNote = (id: string, noteData: Partial<Omit<Note, 'id' | 'createdAt'>>) => {
-    setNotes(prevNotes =>
-      prevNotes.map(note =>
-        note.id === id ? { ...note, ...noteData } : note
-      )
+  const updateNote = async (id: string, noteData: Partial<Omit<Note, 'id' | 'createdAt'>>) => {
+    const updatedNotes = notes.map(note =>
+      note.id === id ? { ...note, ...noteData } : note
     );
+    setNotes(updatedNotes);
+    await saveNotes(updatedNotes);
   };
 
-  const deleteNote = (id: string) => {
-    setNotes(prevNotes => prevNotes.filter(note => note.id !== id));
+  const deleteNote = async (id: string) => {
+    const updatedNotes = notes.filter(note => note.id !== id);
+    setNotes(updatedNotes);
+    await saveNotes(updatedNotes);
   };
 
   const getNote = (id: string) => {
@@ -84,6 +129,7 @@ export function NotesProvider({ children }: NotesProviderProps) {
 
   const value: NotesContextType = {
     notes,
+    isLoading,
     addNote,
     updateNote,
     deleteNote,

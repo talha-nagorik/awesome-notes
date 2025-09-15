@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -22,7 +23,7 @@ export default function NotesScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const [searchQuery, setSearchQuery] = React.useState('');
-  const { notes, deleteNote } = useNotes();
+  const { notes, deleteNote, isLoading } = useNotes();
 
   const filteredNotes = notes.filter(note => 
     note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -75,7 +76,15 @@ export default function NotesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.notesListContent}
       >
-        {filteredNotes.length === 0 ? (
+        {isLoading ? (
+          <ThemedView style={styles.loadingContainer}>
+            <ActivityIndicator 
+              size="large" 
+              color={Colors[colorScheme ?? 'light'].tint} 
+            />
+            <ThemedText style={styles.loadingText}>Loading notes...</ThemedText>
+          </ThemedView>
+        ) : filteredNotes.length === 0 ? (
           <EmptyState
             title={searchQuery ? 'No notes found' : 'No notes yet'}
             subtitle={searchQuery 
@@ -138,5 +147,16 @@ const styles = StyleSheet.create({
   notesListContent: {
     paddingHorizontal: 20,
     paddingBottom: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    opacity: 0.7,
   },
 });
