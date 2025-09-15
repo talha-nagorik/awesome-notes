@@ -1,98 +1,176 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import {
+  Alert,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
+import { EmptyState } from '@/components/empty-state';
+import { NoteCard } from '@/components/note-card';
+import { SearchBar } from '@/components/search-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
-export default function HomeScreen() {
+const { width } = Dimensions.get('window');
+
+// Mock data for demonstration
+const mockNotes = [
+  {
+    id: '1',
+    title: 'Welcome to Notes',
+    content: 'This is your first note. Tap to edit or create new notes using the + button.',
+    createdAt: new Date('2024-01-15'),
+    color: '#FF6B6B',
+  },
+  {
+    id: '2',
+    title: 'Meeting Notes',
+    content: 'Discuss project timeline and deliverables for Q1. Follow up with design team.',
+    createdAt: new Date('2024-01-14'),
+    color: '#4ECDC4',
+  },
+  {
+    id: '3',
+    title: 'Shopping List',
+    content: 'Milk, Bread, Eggs, Coffee, Apples, Chicken',
+    createdAt: new Date('2024-01-13'),
+    color: '#45B7D1',
+  },
+  {
+    id: '4',
+    title: 'Ideas for Weekend',
+    content: 'Visit the new art gallery, try that new restaurant downtown, call mom',
+    createdAt: new Date('2024-01-12'),
+    color: '#96CEB4',
+  },
+];
+
+export default function NotesScreen() {
+  const router = useRouter();
+  const colorScheme = useColorScheme();
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [notes] = React.useState(mockNotes);
+
+  const filteredNotes = notes.filter(note => 
+    note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    note.content.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleCreateNote = () => {
+    router.push('/note-detail');
+  };
+
+  const handleNotePress = (noteId: string) => {
+    router.push('/note-detail');
+  };
+
+  const handleDeleteNote = (noteId: string, noteTitle: string) => {
+    Alert.alert(
+      'Delete Note',
+      `Are you sure you want to delete "${noteTitle}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => console.log('Delete note:', noteId) }
+      ]
+    );
+  };
+
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
+    <SafeAreaView style={[styles.container, { backgroundColor: Colors[colorScheme ?? 'light'].background }]}>
+      {/* Header */}
+      <ThemedView style={styles.header}>
+        <ThemedText type="title" style={styles.headerTitle}>Notes</ThemedText>
+        <TouchableOpacity 
+          style={[styles.addButton, { backgroundColor: Colors[colorScheme ?? 'light'].tint }]}
+          onPress={handleCreateNote}
+        >
+          <IconSymbol name="plus" size={24} color="white" />
+        </TouchableOpacity>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* Search Bar */}
+      <SearchBar
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        style={styles.searchBar}
+      />
+
+      {/* Notes List */}
+      <ScrollView 
+        style={styles.notesList}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.notesListContent}
+      >
+        {filteredNotes.length === 0 ? (
+          <EmptyState
+            title={searchQuery ? 'No notes found' : 'No notes yet'}
+            subtitle={searchQuery 
+              ? 'Try adjusting your search terms' 
+              : 'Tap the + button to create your first note'
+            }
+          />
+        ) : (
+          filteredNotes.map((note) => (
+            <NoteCard
+              key={note.id}
+              title={note.title}
+              content={note.content}
+              createdAt={note.createdAt}
+              color={note.color}
+              onPress={() => handleNotePress(note.id)}
+              onLongPress={() => handleDeleteNote(note.id, note.title)}
+            />
+          ))
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+  },
+  header: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  headerTitle: {
+    fontSize: 32,
+    fontWeight: '700',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  addButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  searchBar: {
+    marginHorizontal: 20,
+    marginBottom: 20,
+  },
+  notesList: {
+    flex: 1,
+  },
+  notesListContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
 });
